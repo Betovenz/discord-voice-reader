@@ -136,8 +136,8 @@ settings = Settings(
     fish_api_key=os.getenv("FISH_API_KEY", "").strip(),
     fish_voice_id=os.getenv("FISH_VOICE_ID", "").strip(),
     openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
-    openrouter_chat_model=os.getenv("OPENROUTER_CHAT_MODEL", "google/gemini-2.5-flash").strip()
-    or "google/gemini-2.5-flash",
+    openrouter_chat_model=os.getenv("OPENROUTER_CHAT_MODEL", "google/gemini-3.5-flash-lite").strip()
+    or "google/gemini-3.5-flash-lite",
     gemini_model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.1-flash-live-preview").strip(),
     gemini_chat_model=os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite").strip(),
     default_voice=os.getenv("DEFAULT_VOICE", "Aoede").strip() or "Aoede",
