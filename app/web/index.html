@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discord Voice Reader</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10131a; color: #edf1fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 24px; }
+    header { width: min(1180px, 100%); margin: 0 auto 16px; }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .subtitle { color: #aeb8ca; margin: 5px 0 0; }
+    .layout { width: min(1180px, 100%); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
+    .panel { min-width: 0; border: 1px solid #2a3140; border-radius: 16px; background: #191e29; box-shadow: 0 18px 60px #0003; }
+    .chat-panel { min-height: min(760px, calc(100vh - 120px)); display: flex; flex-direction: column; overflow: hidden; }
+    .chat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #2a3140; }
+    .chat-head h2, .options h2 { margin: 0; font-size: 1.05rem; }
+    #channelName { color: #aeb8ca; font-size: .9rem; text-align: right; }
+    #messages { flex: 1; min-height: 300px; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .message { max-width: min(85%, 680px); padding: 11px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+    .message.user { align-self: flex-end; background: #4d49a5; }
+    .message.bot { align-self: flex-start; background: #252d3b; border: 1px solid #343e50; }
+    .message.note { align-self: center; color: #aeb8ca; font-size: .86rem; background: transparent; padding: 2px 8px; }
+    .welcome { margin: auto; max-width: 420px; text-align: center; color: #aeb8ca; line-height: 1.6; }
+    .composer { padding: 14px 16px 16px; border-top: 1px solid #2a3140; }
+    textarea, select, input[type="text"] { width: 100%; border: 1px solid #394255; border-radius: 10px; background: #111620; color: #edf1fa; padding: 11px 12px; font: inherit; }
+    textarea { min-height: 84px; max-height: 220px; resize: vertical; }
+    .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+    button { border: 0; border-radius: 10px; padding: 10px 15px; background: #7771f6; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #343c4e; }
+    .divider { border: 0; border-top: 1px solid #2a3140; margin: 20px 0 16px; }
+    .music-row { display: flex; gap: 8px; }
+    .music-row input { flex: 1; min-width: 0; padding: 9px 11px; }
+    .music-row button { padding: 9px 13px; white-space: nowrap; }
+    .music-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .music-controls button { padding: 8px 6px; font-size: .84rem; }
+    #musicStatus { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #111620; color: #bdc7d8; font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere; }
+    button:disabled, select:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
+    .options { padding: 18px; align-self: start; }
+    .field { margin-top: 18px; }
+    label { display: block; margin-bottom: 7px; font-size: .92rem; font-weight: 650; }
+    input[type="range"] { width: 100%; accent-color: #817bf8; }
+    .range-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .range-value { color: #c6c2ff; font-variant-numeric: tabular-nums; }
+    .hint { margin: 7px 0 0; color: #919db2; font-size: .82rem; line-height: 1.45; }
+    #status { margin: 20px 0 0; padding: 12px; border-radius: 10px; background: #111620; color: #bdc7d8; font-size: .9rem; line-height: 1.5; }
+    @media (max-width: 780px) {
+      body { padding: 14px; }
+      .layout { grid-template-columns: 1fr; }
+      .chat-panel { min-height: 58vh; }
+      .options { order: -1; }
+      #messages { min-height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Discord Voice Reader</h1>
+    <p class="subtitle">แชทและสั่งให้อ่านออกเสียง หรือถามบอทจากหน้านี้</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel chat-panel" aria-label="แชท">
+      <div class="chat-head">
+        <h2>แชท</h2>
+        <span id="channelName">รอเลือกห้องเสียง</span>
+      </div>
+      <div id="messages" aria-live="polite">
+        <div class="welcome" id="welcome">พิมพ์ข้อความแล้วเลือก “ให้อ่านออกเสียง” หรือ “ถามบอท”<br>คำตอบจากบอทจะถูกส่งลงห้องแชทและอ่านในห้องเสียง</div>
+      </div>
+      <form class="composer" id="form">
+        <textarea id="text" maxlength="1500" placeholder="พิมพ์ข้อความหรือคำถาม…" required></textarea>
+        <div class="actions">
+          <button id="speak" type="button">ให้อ่านออกเสียง</button>
+          <button id="ask" class="secondary" type="button">ถามบอท</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel options" aria-label="ตัวเลือกเสียง">
+      <h2>ตัวเลือก</h2>
+      <div class="field">
+        <label for="guild">ห้องเสียงที่บอทอยู่</label>
+        <select id="guild"></select>
+      </div>
+      <div class="field">
+        <label for="model">โมเดลเสียง</label>
+        <select id="model"></select>
+      </div>
+      <div class="field">
+        <label for="voice">เสียงพูด</label>
+        <select id="voice"></select>
+      </div>
+      <div class="field">
+        <label for="mode">รูปแบบการพูด</label>
+        <select id="mode">
+          <option value="verbatim">อ่านตามข้อความ (verbatim)</option>
+          <option value="companion">เพื่อนช่วยคุย/แซวสั้นๆ (companion)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tone">อารมณ์การพูด</label>
+        <select id="tone"></select>
+      </div>
+      <div class="field">
+        <div class="range-head">
+          <label for="speed">ความเร็วเสียง</label>
+          <span class="range-value" id="speedValue">1.00×</span>
+        </div>
+        <input id="speed" type="range" min="1" max="1.75" step="0.05" value="1">
+        <p class="hint">ปรับได้ตั้งแต่ 1.00× ถึง 1.75× ความเร็วสูงขึ้นเสียงจะสูงขึ้นเล็กน้อย</p>
+      </div>
+      <p id="status" role="status" aria-live="polite">กำลังเชื่อมต่อกับบอท…</p>
+
+      <hr class="divider">
+      <h2>เปิดเพลง YouTube</h2>
+      <div class="field">
+        <label for="musicQuery">ค้นหาเพลง / ลิงก์ / Playlist</label>
+        <div class="music-row">
+          <input id="musicQuery" type="text" placeholder="ชื่อเพลง หรือลิงก์ YouTube…">
+          <button id="musicPlay" type="button">เล่น</button>
+        </div>
+        <div class="music-controls">
+          <button id="musicBack" class="secondary" type="button">Back</button>
+          <button id="musicPause" class="secondary" type="button">Pause</button>
+          <button id="musicStop" class="secondary" type="button">Stop</button>
+          <button id="musicSkip" class="secondary" type="button">Skip</button>
+        </div>
+        <p id="musicStatus">ยังไม่มีเพลงในคิว</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const el = {
+      guild: document.querySelector('#guild'), model: document.querySelector('#model'),
+      voice: document.querySelector('#voice'), mode: document.querySelector('#mode'),
+      tone: document.querySelector('#tone'), speed: document.querySelector('#speed'),
+      speedValue: document.querySelector('#speedValue'), text: document.querySelector('#text'),
+      messages: document.querySelector('#messages'), status: document.querySelector('#status'),
+      channelName: document.querySelector('#channelName'), speak: document.querySelector('#speak'),
+      ask: document.querySelector('#ask'),
+      musicQuery: document.querySelector('#musicQuery'), musicPlay: document.querySelector('#musicPlay'),
+      musicBack: document.querySelector('#musicBack'), musicPause: document.querySelector('#musicPause'),
+      musicStop: document.querySelector('#musicStop'), musicSkip: document.querySelector('#musicSkip'),
+      musicStatus: document.querySelector('#musicStatus'),
+    };
+    let sessions = [];
+    let models = [];
+    let voices = [];
+    let heygenVoices = [];
+    let tones = [];
+    let sessionOptionsKey = '';
+    let modelOptionsKey = '';
+    let voiceOptionsKey = '';
+    let toneOptionsKey = '';
+
+    function activeVoiceList(modelName) {
+      const m = String(modelName || '');
+      if (m.startsWith('heygen/') && heygenVoices.length) return heygenVoices;
+      if (m.startsWith('fish-audio/')) return ['default'];
+      return voices;
+    }
+
+    function syncVoiceOptions(modelName, preferredVoice) {
+      const list = activeVoiceList(modelName);
+      const nextKey = list.join('|');
+      if (nextKey !== voiceOptionsKey) {
+        voiceOptionsKey = nextKey;
+        el.voice.replaceChildren(
+          ...list.map(value =>
+            new Option(value === 'default' ? 'เสียงเริ่มต้น (default)' : value, value)
+          )
+        );
+      }
+      if (preferredVoice && list.includes(preferredVoice)) el.voice.value = preferredVoice;
+      else if (list.length && !list.includes(el.voice.value)) el.voice.value = list[0];
+    }
+    let settingBusy = false;
+
+    function selectedSession() {
+      return sessions.find(item => item.guild_id === el.guild.value);
+    }
+
+    function addMessage(text, kind = 'user') {
+      document.querySelector('#welcome')?.remove();
+      const bubble = document.createElement('div');
+      bubble.className = `message ${kind}`;
+      bubble.textContent = text;
+      el.messages.append(bubble);
+      el.messages.scrollTop = el.messages.scrollHeight;
+      return bubble;
+    }
+
+    function updateStatus() {
+      if (settingBusy) return;
+      const session = selectedSession();
+      if (!session) {
+        el.status.textContent = 'ยังไม่มี session ห้องเสียง เรียก /join ใน Discord ก่อน';
+        return;
+      }
+      el.channelName.textContent = `${session.guild_name} · ${session.channel_name}`;
+      if (session.processing) el.status.textContent = `กำลังประมวลผล/อ่านเสียง · คิวรอ ${session.waiting} ข้อความ`;
+      else if (session.waiting > 0) el.status.textContent = `มี ${session.waiting} ข้อความรออ่าน`;
+      else el.status.textContent = 'พร้อมใช้งาน · คิวเสียงว่าง';
+
+      const m = session.music;
+      if (m && m.current) {
+        const stateText = m.paused ? 'หยุดชั่วคราว' : 'กำลังเล่น';
+        const qText = m.queue_count > 0 ? ` · คิวอีก ${m.queue_count} เพลง` : '';
+        el.musicStatus.textContent = `${stateText}: ${m.current.title}${qText}`;
+      } else if (m && m.queue_count > 0) {
+        el.musicStatus.textContent = `กำลังเตรียมเล่น · คิว ${m.queue_count} เพลง`;
+      } else {
+        el.musicStatus.textContent = 'ยังไม่มีเพลงในคิว';
+      }
+      el.musicPause.textContent = m && m.paused ? 'Resume' : 'Pause';
+    }
+
+    function syncOptionsFromSession() {
+      const session = selectedSession();
+      if (!session) return;
+      el.model.value = session.model;
+      syncVoiceOptions(session.model, session.voice);
+      if (session.mode) el.mode.value = session.mode;
+      if (session.tone) el.tone.value = session.tone;
+      el.speed.value = session.speech_speed;
+      el.speedValue.textContent = `${Number(session.speech_speed).toFixed(2)}×`;
+      updateStatus();
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch('/api/sessions');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'ดึงสถานะไม่สำเร็จ');
+        sessions = data.sessions || [];
+        const nextModels = data.models || [];
+        const nextVoices = data.voices || [];
+        heygenVoices = data.heygen_voices || [];
+        const nextTones = data.tones || [];
+        const nextModelKey = nextModels.join('|');
+        const nextToneKey = nextTones.map(item => `${item.id}:${item.label}`).join('|');
+        if (nextModelKey !== modelOptionsKey) {
+          models = nextModels;
+          modelOptionsKey = nextModelKey;
+          el.model.replaceChildren(...models.map(value => new Option(value, value)));
+        }
+        voices = nextVoices;
+        syncVoiceOptions(el.model.value);
+        if (nextToneKey !== toneOptionsKey) {
+          tones = nextTones;
+          toneOptionsKey = nextToneKey;
+          el.tone.replaceChildren(...tones.map(item => new Option(item.label, item.id)));
+        }
+        const oldGuild = el.guild.value;
+        const nextSessionKey = sessions.map(session => `${session.guild_id}:${session.guild_name}:${session.channel_name}`).join('|');
+        if (nextSessionKey !== sessionOptionsKey) {
+          sessionOptionsKey = nextSessionKey;
+          el.guild.replaceChildren();
+          for (const session of sessions) {
+            const option = document.createElement('option');
+            option.value = session.guild_id;
+            option.textContent = `${session.guild_name} · ${session.channel_name}`;
+            el.guild.append(option);
+          }
+        }
+        if (sessions.some(session => session.guild_id === oldGuild)) el.guild.value = oldGuild;
+
+        const selected = selectedSession();
+        if (selected) {
+          const editingOptions = [el.model, el.voice, el.mode, el.tone, el.speed].includes(document.activeElement);
+          if (!settingBusy && !editingOptions) {
+            el.model.value = models.includes(selected.model) ? selected.model : models[0];
+            syncVoiceOptions(el.model.value, selected.voice);
+            if (selected.mode) el.mode.value = selected.mode;
+            if (selected.tone) el.tone.value = selected.tone;
+            el.speed.value = selected.speech_speed;
+            el.speedValue.textContent = `${Number(selected.speech_speed).toFixed(2)}×`;
+          }
+          el.channelName.textContent = `${selected.guild_name} · ${selected.channel_name}`;
+        } else {
+          el.channelName.textContent = 'รอเลือกห้องเสียง';
+        }
+        el.model.disabled = !selected || settingBusy;
+        el.voice.disabled = !selected || settingBusy;
+        el.mode.disabled = !selected || settingBusy;
+        el.tone.disabled = !selected || settingBusy;
+        el.speed.disabled = !selected || settingBusy;
+        el.guild.disabled = !selected || settingBusy;
+        el.speak.disabled = !selected || settingBusy;
+        el.ask.disabled = !selected || settingBusy;
+        el.musicQuery.disabled = !selected;
+        el.musicPlay.disabled = !selected;
+        el.musicBack.disabled = !selected || !(selected.music && selected.music.can_back);
+        el.musicPause.disabled = !selected || !(selected.music && selected.music.active);
+        el.musicStop.disabled = !selected || !(selected.music && selected.music.active);
+        el.musicSkip.disabled = !selected || !(selected.music && selected.music.active);
+        updateStatus();
+      } catch (error) {
+        el.status.textContent = error.message;
+      }
+    }
+
+    async function saveOptions() {
+      const session = selectedSession();
+      if (!session || settingBusy) return;
+      syncVoiceOptions(el.model.value, el.voice.value);
+      settingBusy = true;
+      el.status.textContent = 'กำลังใช้การตั้งค่าใหม่…';
+      el.guild.disabled = el.model.disabled = el.voice.disabled = el.mode.disabled = el.tone.disabled = el.speed.disabled = true;
+      try {
+        const response = await fetch('/api/session-settings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            guild_id: session.guild_id, model: el.model.value,
+            voice: el.voice.value, mode: el.mode.value, tone: el.tone.value,
+            speech_speed: Number(el.speed.value),
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'บันทึกตัวเลือกไม่สำเร็จ');
+        session.model = result.model;
+        session.voice = result.voice;
+        session.mode = result.mode;
+        session.tone = result.tone;
+        session.speech_speed = result.speech_speed;
+        el.status.textContent = 'บันทึกตัวเลือกแล้ว';
+      } catch (error) {
+        el.status.textContent = error.message;
+        await refresh();
+      } finally {
+        settingBusy = false;
+        await refresh();
+      }
+    }
+
+    async function submit(action) {
+      const session = selectedSession();
+      const text = el.text.value.trim();
+      if (!session || !text || settingBusy) return;
+      addMessage(text, 'user');
+      el.text.value = '';
+      const pending = addMessage(action === 'ask' ? 'กำลังคิดคำตอบ…' : 'ส่งเข้าคิวเสียงแล้ว…', 'note');
+      el.speak.disabled = el.ask.disabled = true;
+      try {
+        const response = await fetch(action === 'ask' ? '/api/ask' : '/api/speak', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guild_id: session.guild_id, text }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'ทำรายการไม่สำเร็จ');
+        if (action === 'ask') {
+          pending.remove();
+          addMessage(result.answer, 'bot');
+        } else {
+          pending.textContent = 'ส่งเข้าคิวให้อ่านออกเสียงแล้ว';
+        }
+        await refresh();
+      } catch (error) {
+        pending.textContent = error.message;
+        pending.className = 'message note';
+      } finally {
+        el.speak.disabled = el.ask.disabled = false;
+        await refresh();
+      }
+    }
+
+    el.guild.addEventListener('change', syncOptionsFromSession);
+    el.model.addEventListener('change', saveOptions);
+    el.voice.addEventListener('change', saveOptions);
+    el.mode.addEventListener('change', saveOptions);
+    el.tone.addEventListener('change', saveOptions);
+    el.speed.addEventListener('input', () => {
+      el.speedValue.textContent = `${Number(el.speed.value).toFixed(2)}×`;
+    });
+    el.speed.addEventListener('change', saveOptions);
+    el.speak.addEventListener('click', () => submit('speak'));
+    el.ask.addEventListener('click', () => submit('ask'));
+    el.text.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submit('speak');
+      }
+    });
+
+    async function playMusic() {
+      const session = selectedSession();
+      const query = el.musicQuery.value.trim();
+      if (!session || !query) return;
+      el.musicPlay.disabled = true;
+      el.musicStatus.textContent = 'กำลังค้นหาเพลง…';
+      try {
+        const response = await fetch('/api/music/play', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guild_id: session.guild_id, query }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'เปิดเพลงไม่สำเร็จ');
+        el.musicQuery.value = '';
+        if (result.count > 1) {
+          addMessage(`📃 เพิ่มเพลย์ลิสต์ ${result.count} เพลง (${result.first_title})`, 'note');
+        } else {
+          addMessage(`🎵 เพิ่มเพลง: ${result.first_title}`, 'note');
+        }
+        await refresh();
+      } catch (error) {
+        el.musicStatus.textContent = error.message;
+      } finally {
+        el.musicPlay.disabled = false;
+      }
+    }
+
+    async function controlMusic(action) {
+      const session = selectedSession();
+      if (!session) return;
+      try {
+        const response = await fetch('/api/music/control', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guild_id: session.guild_id, action }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'ควบคุมเพลงไม่สำเร็จ');
+        await refresh();
+      } catch (error) {
+        el.musicStatus.textContent = error.message;
+      }
+    }
+
+    el.musicPlay.addEventListener('click', playMusic);
+    el.musicQuery.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        playMusic();
+      }
+    });
+    el.musicBack.addEventListener('click', () => controlMusic('back'));
+    el.musicPause.addEventListener('click', () => controlMusic('pause'));
+    el.musicStop.addEventListener('click', () => controlMusic('stop'));
+    el.musicSkip.addEventListener('click', () => controlMusic('skip'));
+
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>
