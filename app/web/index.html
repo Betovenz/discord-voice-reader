@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,10 @@
     :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10131a; color: #edf1fa; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; padding: 24px; }
-    header { width: min(1180px, 100%); margin: 0 auto 16px; }
+    header { width: min(1180px, 100%); margin: 0 auto 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .lang-switch { display: inline-flex; background: #111620; border: 1px solid #394255; border-radius: 10px; padding: 3px; gap: 2px; flex-shrink: 0; }
+  .lang-switch button { background: transparent; color: #aeb8ca; border: none; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .lang-switch button.active { background: #4d49a5; color: #fff; }
     h1 { font-size: 1.35rem; margin: 0; }
     .subtitle { color: #aeb8ca; margin: 5px 0 0; }
     .layout { width: min(1180px, 100%); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
@@ -56,70 +59,76 @@
 </head>
 <body>
   <header>
-    <h1>Discord Voice Reader</h1>
-    <p class="subtitle">แชทและสั่งให้อ่านออกเสียง หรือถามบอทจากหน้านี้</p>
+    <div>
+      <h1>Discord Voice Reader</h1>
+      <p class="subtitle" data-i18n="subtitle">Chat, send text-to-speech, or ask the AI bot directly from this panel</p>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" id="langTh">TH</button>
+      <button type="button" id="langEn">ENG</button>
+    </div>
   </header>
 
   <main class="layout">
-    <section class="panel chat-panel" aria-label="แชท">
+    <section class="panel chat-panel" aria-label="Chat">
       <div class="chat-head">
-        <h2>แชท</h2>
-        <span id="channelName">รอเลือกห้องเสียง</span>
+        <h2 data-i18n="chatTitle">Chat</h2>
+        <span id="channelName" data-i18n="waitingChannel">Waiting for voice channel</span>
       </div>
       <div id="messages" aria-live="polite">
-        <div class="welcome" id="welcome">พิมพ์ข้อความแล้วเลือก “ให้อ่านออกเสียง” หรือ “ถามบอท”<br>คำตอบจากบอทจะถูกส่งลงห้องแชทและอ่านในห้องเสียง</div>
+        <div class="welcome" id="welcome" data-i18n-html="welcome">Type a message and choose “Speak” or “Ask Bot”.<br>Bot replies are posted to text chat and spoken in the voice channel.</div>
       </div>
       <form class="composer" id="form">
-        <textarea id="text" maxlength="1500" placeholder="พิมพ์ข้อความหรือคำถาม…" required></textarea>
+        <textarea id="text" maxlength="1500" placeholder="Type a message or question…" data-i18n-placeholder="textPlaceholder" required></textarea>
         <div class="actions">
-          <button id="speak" type="button">ให้อ่านออกเสียง</button>
-          <button id="ask" class="secondary" type="button">ถามบอท</button>
+          <button id="speak" type="button" data-i18n="speakBtn">Speak</button>
+          <button id="ask" class="secondary" type="button" data-i18n="askBtn">Ask Bot</button>
         </div>
       </form>
     </section>
 
-    <aside class="panel options" aria-label="ตัวเลือกเสียง">
-      <h2>ตัวเลือก</h2>
+    <aside class="panel options" aria-label="Voice Options">
+      <h2 data-i18n="optionsTitle">Options</h2>
       <div class="field">
-        <label for="guild">ห้องเสียงที่บอทอยู่</label>
+        <label for="guild" data-i18n="guildLabel">Active Voice Channel</label>
         <select id="guild"></select>
       </div>
       <div class="field">
-        <label for="model">โมเดลเสียง</label>
+        <label for="model" data-i18n="modelLabel">Voice Model</label>
         <select id="model"></select>
       </div>
       <div class="field">
-        <label for="voice">เสียงพูด</label>
+        <label for="voice" data-i18n="voiceLabel">Voice</label>
         <select id="voice"></select>
       </div>
       <div class="field">
-        <label for="mode">รูปแบบการพูด</label>
+        <label for="mode" data-i18n="modeLabel">Speaking Mode</label>
         <select id="mode">
-          <option value="verbatim">อ่านตามข้อความ (verbatim)</option>
-          <option value="companion">เพื่อนช่วยคุย/แซวสั้นๆ (companion)</option>
+          <option value="verbatim" data-i18n="modeVerbatim">Read verbatim</option>
+          <option value="companion" data-i18n="modeCompanion">Companion (brief friendly commentary)</option>
         </select>
       </div>
       <div class="field">
-        <label for="tone">อารมณ์การพูด</label>
+        <label for="tone" data-i18n="toneLabel">Tone</label>
         <select id="tone"></select>
       </div>
       <div class="field">
         <div class="range-head">
-          <label for="speed">ความเร็วเสียง</label>
+          <label for="speed" data-i18n="speedLabel">Speech Speed</label>
           <span class="range-value" id="speedValue">1.00×</span>
         </div>
         <input id="speed" type="range" min="1" max="1.75" step="0.05" value="1">
-        <p class="hint">ปรับได้ตั้งแต่ 1.00× ถึง 1.75× ความเร็วสูงขึ้นเสียงจะสูงขึ้นเล็กน้อย</p>
+        <p class="hint" data-i18n="speedHint">Adjustable from 1.00× to 1.75×. Higher speeds slightly raise pitch.</p>
       </div>
-      <p id="status" role="status" aria-live="polite">กำลังเชื่อมต่อกับบอท…</p>
+      <p id="status" role="status" aria-live="polite" data-i18n="statusConnecting">Connecting to bot…</p>
 
       <hr class="divider">
-      <h2>เปิดเพลง YouTube</h2>
+      <h2 data-i18n="musicTitle">YouTube Music</h2>
       <div class="field">
-        <label for="musicQuery">ค้นหาเพลง / ลิงก์ / Playlist</label>
+        <label for="musicQuery" data-i18n="musicLabel">Search song / URL / Playlist</label>
         <div class="music-row">
-          <input id="musicQuery" type="text" placeholder="ชื่อเพลง หรือลิงก์ YouTube…">
-          <button id="musicPlay" type="button">เล่น</button>
+          <input id="musicQuery" type="text" placeholder="Song name or YouTube URL…" data-i18n-placeholder="musicPlaceholder">
+          <button id="musicPlay" type="button" data-i18n="musicPlayBtn">Play</button>
         </div>
         <div class="music-controls">
           <button id="musicBack" class="secondary" type="button">Back</button>
@@ -127,12 +136,89 @@
           <button id="musicStop" class="secondary" type="button">Stop</button>
           <button id="musicSkip" class="secondary" type="button">Skip</button>
         </div>
-        <p id="musicStatus">ยังไม่มีเพลงในคิว</p>
+        <p id="musicStatus" data-i18n="musicEmpty">No tracks in queue</p>
       </div>
     </aside>
   </main>
 
   <script>
+    const I18N = {
+      en: {
+        subtitle: 'Chat, send text-to-speech, or ask the AI bot directly from this panel',
+        chatTitle: 'Chat',
+        waitingChannel: 'Waiting for voice channel',
+        welcome: 'Type a message and choose “Speak” or “Ask Bot”.<br>Bot replies are posted to text chat and spoken in the voice channel.',
+        textPlaceholder: 'Type a message or question…',
+        speakBtn: 'Speak',
+        askBtn: 'Ask Bot',
+        optionsTitle: 'Options',
+        guildLabel: 'Active Voice Channel',
+        modelLabel: 'Voice Model',
+        voiceLabel: 'Voice',
+        modeLabel: 'Speaking Mode',
+        modeVerbatim: 'Read verbatim',
+        modeCompanion: 'Companion (brief friendly commentary)',
+        toneLabel: 'Tone',
+        speedLabel: 'Speech Speed',
+        speedHint: 'Adjustable from 1.00× to 1.75×. Higher speeds slightly raise pitch.',
+        statusConnecting: 'Connecting to bot…',
+        musicTitle: 'YouTube Music',
+        musicLabel: 'Search song / URL / Playlist',
+        musicPlaceholder: 'Song name or YouTube URL…',
+        musicPlayBtn: 'Play',
+        musicEmpty: 'No tracks in queue',
+      },
+      th: {
+        subtitle: 'แชทและสั่งให้อ่านออกเสียง หรือถามบอทจากหน้านี้',
+        chatTitle: 'แชท',
+        waitingChannel: 'รอเลือกห้องเสียง',
+        welcome: 'พิมพ์ข้อความแล้วเลือก “ให้อ่านออกเสียง” หรือ “ถามบอท”<br>คำตอบจากบอทจะถูกส่งลงห้องแชทและอ่านในห้องเสียง',
+        textPlaceholder: 'พิมพ์ข้อความหรือคำถาม…',
+        speakBtn: 'ให้อ่านออกเสียง',
+        askBtn: 'ถามบอท',
+        optionsTitle: 'ตัวเลือก',
+        guildLabel: 'ห้องเสียงที่บอทอยู่',
+        modelLabel: 'โมเดลเสียง',
+        voiceLabel: 'เสียงพูด',
+        modeLabel: 'รูปแบบการพูด',
+        modeVerbatim: 'อ่านตามข้อความ (verbatim)',
+        modeCompanion: 'เพื่อนช่วยคุย/แซวสั้นๆ (companion)',
+        toneLabel: 'อารมณ์การพูด',
+        speedLabel: 'ความเร็วเสียง',
+        speedHint: 'ปรับได้ตั้งแต่ 1.00× ถึง 1.75× ความเร็วสูงขึ้นเสียงจะสูงขึ้นเล็กน้อย',
+        statusConnecting: 'กำลังเชื่อมต่อกับบอท…',
+        musicTitle: 'เปิดเพลง YouTube',
+        musicLabel: 'ค้นหาเพลง / ลิงก์ / Playlist',
+        musicPlaceholder: 'ชื่อเพลง หรือลิงก์ YouTube…',
+        musicPlayBtn: 'เล่น',
+        musicEmpty: 'ยังไม่มีเพลงในคิว',
+      },
+    };
+    let currentLang = localStorage.getItem('dvr_ui_lang') === 'th' ? 'th' : 'en';
+    function applyLang(lang) {
+      currentLang = lang === 'th' ? 'th' : 'en';
+      localStorage.setItem('dvr_ui_lang', currentLang);
+      document.documentElement.lang = currentLang;
+      const dict = I18N[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach((node) => {
+        const k = node.getAttribute('data-i18n');
+        if (dict[k]) node.textContent = dict[k];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((node) => {
+        const k = node.getAttribute('data-i18n-html');
+        if (dict[k]) node.innerHTML = dict[k];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+        const k = node.getAttribute('data-i18n-placeholder');
+        if (dict[k]) node.placeholder = dict[k];
+      });
+      document.getElementById('langTh').classList.toggle('active', currentLang === 'th');
+      document.getElementById('langEn').classList.toggle('active', currentLang === 'en');
+    }
+    document.getElementById('langTh').addEventListener('click', () => applyLang('th'));
+    document.getElementById('langEn').addEventListener('click', () => applyLang('en'));
+    applyLang(currentLang);
+
     const el = {
       guild: document.querySelector('#guild'), model: document.querySelector('#model'),
       voice: document.querySelector('#voice'), mode: document.querySelector('#mode'),
